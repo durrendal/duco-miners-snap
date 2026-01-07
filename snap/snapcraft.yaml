@@ -1,0 +1,81 @@
+name: duco-miners
+base: core24
+version: "1.0.0"
+license: MIT
+
+summary: CLI dashboard to monitor your Duino-Coin miners
+description: |
+  duco-miners is a simple terminal dashboard for viewing your Duino-Coin 
+  mining operations. It displays real-time statistics including:
+  
+  - Individual miner details (hashrate, accepted/rejected shares, algorithm)
+  - Overall mining statistics across all your devices
+  - Current wallet balance
+  - Estimated daily profit
+  
+  The dashboard auto-refreshes every 15 seconds, giving you an at-a-glance
+  view of your entire mining operation.
+  
+  Usage:
+    duco-miners
+  
+  You'll be prompted to enter your Duino-Coin username on first run.
+  
+  Don't have an account? Register at https://wallet.duinocoin.com
+  
+  This is a monitoring tool only - it does not perform any mining.
+  
+  Duco-miner was created & is maintained by Dan Sinclair (dansinclair25)
+
+contact:
+  - https://github.com/dansinclair25/duco-miners/issues
+source-code:
+  - https://github.com/dansinclair25/duco-miners
+website:
+  - https://duinocoin.com
+
+grade: stable
+confinement: strict
+
+parts:
+  duco-miners:
+    plugin: python
+    source: https://github.com/dansinclair25/duco-miners.git
+    source-type: git
+    source-branch: master
+    build-packages:
+      - python3-dev
+      - python3-pip
+      - python3-setuptools
+      - python3-wheel
+      - build-essential
+      - git
+    python-packages:
+      - requests
+      - colorama
+      - tabulate
+    override-build: |
+      craftctl default
+      # The repo doesn't have a setup.py, so manually install miners.py
+      mkdir -p $CRAFT_PART_INSTALL/bin
+      cp $CRAFT_PART_SRC/miners.py $CRAFT_PART_INSTALL/bin/miners.py
+      chmod +x $CRAFT_PART_INSTALL/bin/miners.py
+      
+      # Create a wrapper script that uses the snap's python
+      cat > $CRAFT_PART_INSTALL/bin/duco-miners << 'EOF'
+      #!/bin/bash
+      exec "$SNAP/bin/python3" "$SNAP/bin/miners.py" "$@"
+      EOF
+      chmod +x $CRAFT_PART_INSTALL/bin/duco-miners
+
+apps:
+  duco-miners:
+    command: bin/duco-miners
+    environment:
+      PATH: $SNAP/bin:$PATH
+      PYTHONPATH: $SNAP/lib/python3.12/site-packages:$SNAP/usr/lib/python3/dist-packages
+      LC_ALL: C.UTF-8
+      LANG: C.UTF-8
+    plugs:
+      - network
+      - home
